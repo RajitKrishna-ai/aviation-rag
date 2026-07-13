@@ -1,4 +1,5 @@
 from pypdf import PdfReader
+import chromadb
 
 def load_pdf(path: str) -> str:
     reader= PdfReader(path)
@@ -20,11 +21,24 @@ def chunk_text(text:str, chunk_size:int = 1000, overlap:int =200) -> list[str]:
 
     return chunks
 
+def build_vector_store(chunk:list[str]):
+    client = chromadb.Client()
+    collection = client.create_collection(name= "Aviation_docs")
+
+    ids = [f"chunk_{i}" for i in range(len(chunks))]
+
+    collection.add(
+        documents= chunks,
+        ids= ids
+    )
+    return collection
+
 if __name__ == "__main__":
     text = load_pdf("data/phak.pdf")
     print(f"loaded {len(text)} characters")
     # print(text[:500])
     chunks = chunk_text(text)
     print(f"split into {len(chunks)} chunks")
-    print("first chunk", chunks[0])
-    print("Seconf chunk (should overlap the first): \n", chunks[1])
+    
+    collection = build_vector_store(chunks)
+    print(f"stored{collection.count()} chunks in vectore store")
