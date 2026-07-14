@@ -2,10 +2,12 @@ from pypdf import PdfReader
 import chromadb
 from dotenv import load_dotenv
 from groq import Groq
-
+from fastapi import FastAPI
+from pydantic import BaseModel
 load_dotenv()
 client = Groq()
 
+app= FastAPI()
 
 def load_pdf(path: str) -> str:
     reader= PdfReader(path)
@@ -64,15 +66,20 @@ question :{question}
     return response.choices[0].message.content
 
 
+print("Loading pdf and  building vector store... this may take time ")
+text = load_pdf('data/phak.pdf')
+chunks = chunk_text(text)
+collection= build_vector_store(chunks)
 
-if __name__ == "__main__":
-    text = load_pdf("data/phak.pdf")
-    print(f"loaded {len(text)} characters")
-    # print(text[:500])
-    chunks = chunk_text(text)    
-    collection = build_vector_store(chunks)
+print(f"Ready .{len(chunks)} chunks loaded")
 
-    question = "what does aileorns do"
-    answer = answer_question(collection,question)
-    print("A:",question)
-    print("B:",answer)
+class QuestionRequest(BaseModel):
+    question : str
+
+class AnswerResponse(BaseModel):
+    answer : str
+
+@app.post("/ask", response_model= AnswerResponse)
+def ask(request :QuestionRequest):
+    answer = answer_question(collection, request.question)
+    return AnswerResponse(answer= answer)
