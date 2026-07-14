@@ -1,5 +1,11 @@
 from pypdf import PdfReader
 import chromadb
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv()
+client = Groq()
+
 
 def load_pdf(path: str) -> str:
     reader= PdfReader(path)
@@ -33,12 +39,40 @@ def build_vector_store(chunk:list[str]):
     )
     return collection
 
+
+def answer_question(collection, question :str, n_results:int=3) -> str:
+    results = collection.query(
+        query_texts= [question],
+        n_results= n_results
+    )
+    retrieved_chunks = results["documents"][0]
+    context = "\n\n....\n\n". join(retrieved_chunks)
+
+    prompt = f"""Answer the question only using the context below.
+    If The answer is not there , just say i dont know - dont make up the answers.
+
+context : {context}
+
+question :{question}
+            """
+    
+    response = client.chat.completions.create(
+        model = "llama-3.3-70b-versatile",
+        max_tokens= 500,
+        messages = [{"role":'user', 'content':prompt}]
+    )
+    return response.choices[0].message.content
+
+
+
 if __name__ == "__main__":
     text = load_pdf("data/phak.pdf")
     print(f"loaded {len(text)} characters")
     # print(text[:500])
-    chunks = chunk_text(text)
-    print(f"split into {len(chunks)} chunks")
-    
+    chunks = chunk_text(text)    
     collection = build_vector_store(chunks)
-    print(f"stored{collection.count()} chunks in vectore store")
+
+    question = "what does aileorns do"
+    answer = answer_question(collection,question)
+    print("A:",question)
+    print("B:",answer)
