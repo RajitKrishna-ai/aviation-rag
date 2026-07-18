@@ -5,6 +5,9 @@ from groq import Groq
 from fastapi import FastAPI
 from pydantic import BaseModel
 load_dotenv()
+import os
+print("DEBUG - key present:", bool(os.getenv("GROQ_API_KEY")))
+print("DEBUG - key length:", len(os.getenv("GROQ_API_KEY") or ""))
 client = Groq()
 
 app= FastAPI()
